@@ -1,7 +1,14 @@
 import { useContext, useState } from "react";
 import { Navigate } from "react-router";
 import { AuthContext } from "../contexts/authContext";
-import { Container, Typography, TextField, Button, Stack } from "@mui/material";
+import {
+  Container,
+  Typography,
+  TextField,
+  Button,
+  Stack,
+  Alert,
+} from "@mui/material";
 
 const SignUpPage = () => {
   const context = useContext(AuthContext);
@@ -9,15 +16,35 @@ const SignUpPage = () => {
   const [password, setPassword] = useState("");
   const [passwordAgain, setPasswordAgain] = useState("");
   const [registered, setRegistered] = useState(false);
+  const [error, setError] = useState("");
 
   const register = async () => {
     let passwordRegEx =
       /^(?=.*[A-Z])(?=.*[a-z])(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
     const validPassword = passwordRegEx.test(password);
 
-    if (validPassword && password === passwordAgain) {
+    setError("");
+
+    if (password !== passwordAgain) {
+      setError("The two passwords do not match.");
+      return;
+    }
+    if (!validPassword) {
+      setError(
+        "Password must be at least 8 characters, with an uppercase letter, a lowercase letter, a number and a symbol.",
+      );
+      return;
+    }
+
+    try {
       let result = await context.register(userName, password);
-      setRegistered(result);
+      if (result.success) {
+        setRegistered(true);
+      } else {
+        setError(result.msg || "Sign up failed.");
+      }
+    } catch {
+      setError("Could not reach the server. Is the API running?");
     }
   };
 
@@ -62,6 +89,8 @@ const SignUpPage = () => {
             setPasswordAgain(e.target.value);
           }}
         />
+
+        {error && <Alert severity="error">{error}</Alert>}
 
         <Button variant="contained" onClick={register}>
           Register
